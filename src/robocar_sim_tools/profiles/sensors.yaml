@@ -1,0 +1,15 @@
+# Камера без шума и бликов, зато лидар, одометрия и IMU очень плохие. Все сообщения опаздывают.
+disturb:
+  ros__parameters:
+    seed: 5
+    scan_sigma: 0.03
+    scan_dropout: 0.05
+    odom_scale: 0.95
+    odom_yaw_drift: 0.002
+    odom_yaw_per_meter: 0.02
+    gyro_bias: 0.01
+    gyro_noise: 0.005
+    delay_camera: 0.06
+    delay_scan: 0.05
+    delay_odom: 0.02
+    delay_imu: 0.01

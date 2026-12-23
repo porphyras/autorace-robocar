@@ -1,0 +1,17 @@
+# Как real, но камера смотрит на 0.08 рад выше, чем в симуляторе. Так она стоит на роботе.
+disturb:
+  ros__parameters:
+    seed: 1
+    palette: true
+    glare_strength: 0.35
+    shade: 0.12
+    noise: 4.0
+    blur: 0.6
+    scan_sigma: 0.015
+    scan_dropout: 0.02
+    odom_scale: 1.03
+    odom_yaw_per_meter: 0.01
+    gyro_bias: 0.005
+    gyro_noise: 0.002
+    delay_camera: 0.03
+    camera_tilt: 0.08

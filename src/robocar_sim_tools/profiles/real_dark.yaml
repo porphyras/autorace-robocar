@@ -1,0 +1,18 @@
+# Настоящая трасса вечером: кадр тёмный, лампы тёплые, шума больше, бликов меньше.
+disturb:
+  ros__parameters:
+    seed: 2
+    palette: true
+    brightness: 0.6
+    white_balance: [1.08, 1.0, 0.88]
+    glare_strength: 0.2
+    shade: 0.12
+    noise: 7.0
+    blur: 0.8
+    scan_sigma: 0.015
+    scan_dropout: 0.02
+    odom_scale: 0.97
+    odom_yaw_per_meter: -0.01
+    gyro_bias: -0.005
+    gyro_noise: 0.002
+    delay_camera: 0.03

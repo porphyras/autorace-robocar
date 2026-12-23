@@ -1,0 +1,19 @@
+# Настоящая трасса в солнечный день: кадр светлее, свет из окон холодный.
+disturb:
+  ros__parameters:
+    seed: 3
+    palette: true
+    brightness: 1.2
+    gamma: 0.9
+    white_balance: [0.94, 1.0, 1.06]
+    glare_strength: 0.3
+    shade: 0.15
+    noise: 3.0
+    blur: 0.6
+    scan_sigma: 0.015
+    scan_dropout: 0.02
+    odom_scale: 1.05
+    odom_yaw_per_meter: 0.015
+    gyro_bias: 0.005
+    gyro_noise: 0.002
+    delay_camera: 0.03
