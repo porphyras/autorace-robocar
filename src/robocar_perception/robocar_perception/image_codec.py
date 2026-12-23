@@ -36,3 +36,11 @@ def from_bgr(image, header=None):
     if header is not None:
         frame.header = header
     return frame
+
+
+def covered(image, min_contrast):
+    """Закрыт ли объектив: на кадре почти нет разницы между светлым и тёмным."""
+    # Одной темноты мало: камера сама поднимает яркость, и ладонь выходит серой.
+    gray = cv2.cvtColor(image[::8, ::8], cv2.COLOR_BGR2GRAY)
+    dark, light = np.percentile(gray, (5, 95))
+    return bool(light - dark < min_contrast)

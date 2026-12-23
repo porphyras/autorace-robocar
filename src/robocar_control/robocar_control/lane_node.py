@@ -17,7 +17,7 @@ from robocar_control.guard import Guard, GuardConfig
 from robocar_control.pid import PID, PidConfig
 from robocar_control.search import Search, SearchConfig
 from robocar_control.speed import SpeedConfig, SpeedPlanner
-from robocar_perception.image_codec import from_bgr, to_bgr
+from robocar_perception.image_codec import covered, from_bgr, to_bgr
 from robocar_perception.lane import debug_panel, detect, DetectorConfig
 from sensor_msgs.msg import Image
 
@@ -224,8 +224,11 @@ class LaneController(Node):
             held = self.planner.lost(stamp)
             if held is None:
                 fresh = self.pose is not None and time.monotonic() - self.pose[3] < 0.5
-                turn = self.search.step(stamp, self.pose[2] if fresh else None)
-                if turn == 0.0:
+                if covered(image, self.search.config.search_min_contrast):
+                    self.search.reset()
+                    self.stop('camera covered')
+                    label = 'STOP: camera covered'
+                elif (turn := self.search.step(stamp, self.pose[2] if fresh else None)) == 0.0:
                     self.stop('lane lost')
                     label = 'STOP: lane lost'
                 else:

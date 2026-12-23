@@ -14,13 +14,17 @@ class SearchConfig:
     search_angle: float = 0.6
     # Сколько раз посмотреть в обе стороны, прежде чем сдаться и стоять.
     search_rounds: int = 2
+    # Если на кадре разница между светлым и тёмным меньше этой, объектив закрыт, и искать
+    # нечего: робот просто стоит. На трассе она больше 100, под ладонью около 30.
+    search_min_contrast: float = 60.0
 
     def validate(self):
         values = (self.search_rate, self.search_after, self.search_angle)
         if not all(math.isfinite(v) and v >= 0 for v in values):
             raise ValueError('search parameters must be finite and nonnegative')
         if self.search_rate > 1.0 or not 0.1 <= self.search_angle <= 1.2 \
-                or not 1 <= self.search_rounds <= 10:
+                or not 1 <= self.search_rounds <= 10 \
+                or not 0 <= self.search_min_contrast <= 255:
             raise ValueError('search parameters out of range')
 
 
