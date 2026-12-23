@@ -1,0 +1,12 @@
+# Езда по полосе без светофора и станций.
+# В robocar_runtime нужны пределы не ниже 0.22 м/с и 0.6 рад/с, в пакете курса они 0.1 и 0.3.
+# Зелёную зону 2.38 м по регламенту надо пройти быстрее 12 с.
+lane_controller:
+  ros__parameters:
+    speed: 0.22
+    turn_speed: 0.11
+    max_angular: 0.6
+mission:
+  ros__parameters:
+    start_state: CRUISE
+    stations: ['']

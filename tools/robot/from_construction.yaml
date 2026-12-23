@@ -1,0 +1,5 @@
+# ./race.sh from_construction — заезд без светофора, сразу со стройки.
+# Робота поставить примерно за 1 м до первого блока.
+mission:
+  ros__parameters:
+    start_state: CONSTRUCTION

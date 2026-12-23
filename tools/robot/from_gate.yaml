@@ -1,0 +1,5 @@
+# ./race.sh from_gate — заезд без светофора, сразу со шлагбаума.
+# Робота поставить на прямую за 1.2 м до стоп-линии.
+mission:
+  ros__parameters:
+    start_state: GATE

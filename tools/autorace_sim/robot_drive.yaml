@@ -1,0 +1,5 @@
+# Поворот как у настоящего робота: угловую скорость он набирает не сразу, примерно за секунду.
+# Запуск с platform:=fake runtime_limits:=robot и calib:=ЭТОТ_ФАЙЛ.
+fake_runtime:
+  ros__parameters:
+    yaw_lag: 1.0

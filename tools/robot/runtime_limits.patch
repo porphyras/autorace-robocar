@@ -1,0 +1,11 @@
+--- a/robocar_runtime/core.py
++++ b/robocar_runtime/core.py
+@@ -109,7 +109,7 @@
+         if mono-received > 0.3 or not -0.05 <= (wall_ns-source_ns)*1e-9 <= 0.3:
+             self.disable()
+             return self.output
+-        targets = (max(-0.1, min(0.1, v)), max(-0.3, min(0.3, w)))
++        targets = (max(-0.25, min(0.35, v)), max(-0.7, min(0.7, w)))
+         dt = max(0.0, min(0.1, dt))
+         self.output = tuple(old+max(-limit*dt, min(limit*dt, new-old))
+                             for old, new, limit in zip(self.output, targets, (0.25, 0.75)))

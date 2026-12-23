@@ -1,0 +1,5 @@
+# ./race.sh from_parking — заезд без светофора, сразу с парковки.
+# Робота поставить на прямую перед клетками, за 1 м до пунктира.
+mission:
+  ros__parameters:
+    start_state: PARKING
