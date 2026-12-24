@@ -71,6 +71,7 @@ class SessionConfig:
     reason_timeout: float = 1.0
 
     def validate(self):
+        """Проверить, что все времена и число попыток разумные."""
         values = (self.max_command_age, self.status_timeout, self.hold_timeout,
                   self.guided_timeout, self.service_timeout, self.motion_timeout,
                   self.reason_timeout)
@@ -100,6 +101,7 @@ def command_problem(values, frame_id):
 class Session:
 
     def __init__(self, cfg):
+        """Начальное состояние: робот стоит, ещё не ездили."""
         cfg.validate()
         self.cfg = cfg
         self.state = STOPPED
@@ -148,6 +150,7 @@ class Session:
         return self._flush()
 
     def on_stop_reason(self, now, reason):
+        """Защита прислала причину: решить, поедем потом сами или ждём человека."""
         self.reason = reason
         if self.await_reason:
             self.await_reason = False
@@ -161,11 +164,13 @@ class Session:
         return self._flush()
 
     def on_mission_state(self, state):
+        """Запомнить этап трассы, например CRUISE или PARKING."""
         self.mission_state = state
         if self.state == STOPPED and self.stop_time is not None:
             self.stop_states.add(state)
 
     def on_status(self, now, status):
+        """Pixhawk прислал своё состояние: запомнить режим и давно ли он включён."""
         self.status = status
         self.status_time = now
         if status.mode != HOLD:
@@ -216,6 +221,7 @@ class Session:
         return True
 
     def tick(self, now):
+        """Проверить по таймеру, не ждём ли чего-то слишком долго."""
         if self.state == STOPPED and self.await_reason \
                 and now - self.stop_time > self.cfg.reason_timeout:
             self.await_reason = False
@@ -241,6 +247,7 @@ class Session:
     # --- остановка и её причина ---
 
     def _on_zero(self, now):
+        """Пришёл ноль: остановить робота или отменить включение."""
         if self.state == ACTIVE:
             # Runtime хватает одного нуля: он сам остановит робота и попросит Hold.
             self._emit(FORWARD, 0.0, 0.0)
@@ -259,6 +266,7 @@ class Session:
             self._abort(now, 'снова пришла команда стоп')
 
     def _protection(self, now, reason):
+        """Остановила защита: ждать человека, если настройка не разрешает ехать самому."""
         self.cause = PROTECTION
         self.detail = reason
         if self.cfg.resume_after_protection:
@@ -273,6 +281,7 @@ class Session:
         return LANE_LOST
 
     def _fault(self, now, detail):
+        """Пришла неправильная команда: остановиться и ждать человека."""
         if self.state == BLOCKED and self.detail == detail:
             return
         if self.state == ACTIVE:
@@ -282,6 +291,7 @@ class Session:
         self._block(now, detail)
 
     def _block(self, now, detail):
+        """Перейти в BLOCKED: дальше только с разрешения человека."""
         self._enter(now, BLOCKED)
         self.detail = detail
         self._log('error', f'{detail}: сам не возобновляю, нужен оператор '
@@ -290,6 +300,7 @@ class Session:
     # --- включение перед движением ---
 
     def _on_motion(self, now, linear, angular):
+        """Пришла команда ехать: передать её или начать включение моторов."""
         self.last_motion = now
         if self.state == ACTIVE:
             self._emit(FORWARD, linear, angular)
@@ -306,6 +317,7 @@ class Session:
             self._wait_hold(now, own_request=False)
 
     def _wait_hold(self, now, own_request):
+        """Первый шаг включения: ждать режим Hold."""
         self._enter(now, WAIT_HOLD)
         self.hold_requested = own_request
         if own_request:
@@ -313,12 +325,14 @@ class Session:
         self._advance(now)
 
     def _request_hold(self):
+        """Попросить Pixhawk включить Hold."""
         # Прежний Hold не считается: он должен появиться в статусе уже после запроса.
         self.hold_since = None
         self.touched = True
         self._emit(MODE, HOLD, self.epoch)
 
     def _fresh_status(self, now):
+        """Последнее состояние Pixhawk или None, если оно устарело."""
         if self.status is None or now - self.status_time > self.cfg.status_timeout:
             return None
         return self.status
@@ -399,6 +413,7 @@ class Session:
                 self._block(now, 'сессия прервана не прослойкой: ' + problem)
 
     def _fail(self, now, why):
+        """Шаг не удался: попробовать ещё раз, после последней попытки ждать человека."""
         self._log('warning', f'попытка {self.attempt} из {self.cfg.max_attempts}: {why}')
         if self.attempt >= self.cfg.max_attempts:
             if self.touched:
@@ -409,6 +424,7 @@ class Session:
             self._enter(now, RETRY)
 
     def _abort(self, now, why):
+        """Отменить включение: ехать больше не нужно."""
         if self.touched:
             self._request_hold()
         self._enter(now, STOPPED)
@@ -417,16 +433,20 @@ class Session:
     # --- служебное ---
 
     def _enter(self, now, state):
+        """Перейти в новое состояние и запомнить, когда это случилось."""
         self.state = state
         self.epoch += 1
         self.since = now
 
     def _emit(self, *action):
+        """Добавить действие в список."""
         self.actions.append(action)
 
     def _log(self, level, text):
+        """Добавить в список запись для журнала."""
         self.actions.append((LOG, level, text))
 
     def _flush(self):
+        """Отдать накопленный список действий и очистить его."""
         actions, self.actions = self.actions, []
         return actions

@@ -21,6 +21,7 @@ class Limits:
     future_tolerance: float = 0.05
 
     def validate(self):
+        """Проверить, что все пороги разумные: конечные и больше нуля."""
         values = (self.max_frame_age, self.max_scan_age, self.obstacle_distance,
                   self.command_timeout)
         if not all(math.isfinite(v) and v > 0 for v in values):
@@ -49,6 +50,7 @@ def corridor_min_range(ranges, angle_min, angle_increment, range_min, range_max,
 
 
 def _fresh(now, stamp, max_age, limits):
+    """Проверить, что данные есть и они не старше max_age."""
     if stamp is None:
         return False
     age = now - stamp

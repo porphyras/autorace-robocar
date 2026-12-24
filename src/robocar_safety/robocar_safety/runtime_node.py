@@ -19,6 +19,7 @@ from std_srvs.srv import SetBool, Trigger
 class Platform(Node):
 
     def __init__(self):
+        """Прочитать настройки, подключить топики и сервисы, запустить таймер."""
         super().__init__('robocar_platform')
         defaults = session.SessionConfig()
         values = {}
@@ -47,9 +48,11 @@ class Platform(Node):
                                'в Arm, Safety разрешена, режим Hold')
 
     def now(self):
+        """Текущее время в секундах."""
         return self.get_clock().now().nanoseconds / 1e9
 
     def on_command(self, msg):
+        """Пришла проверенная команда: посчитать её возраст и передать сессии."""
         t = msg.twist
         values = (t.linear.x, t.linear.y, t.linear.z, t.angular.x, t.angular.y, t.angular.z)
         now = self.now()
@@ -57,23 +60,28 @@ class Platform(Node):
         self.run(self.session.on_command(now, values, msg.header.frame_id, age))
 
     def on_reason(self, msg):
+        """Пришла причина остановки от safety_gate."""
         self.run(self.session.on_stop_reason(self.now(), msg.data))
 
     def on_mission(self, msg):
+        """Пришёл этап трассы от стейт-машины."""
         self.session.on_mission_state(msg.data)
 
     def on_status(self, msg):
+        """Пришло состояние Pixhawk: режим, разрешены ли моторы, есть ли ошибки."""
         status = session.Status(msg.vehicle_type, msg.armed, msg.mode, msg.flying,
                                 tuple(msg.failsafe))
         self.run(self.session.on_status(self.now(), status))
 
     def on_resume(self, request, response):
+        """Человек разрешил ехать дальше."""
         response.success = self.session.operator_resume(self.now())
         response.message = self.session.text
         self.run(self.session.tick(self.now()))
         return response
 
     def on_timer(self):
+        """Проверить сессию по таймеру и опубликовать её состояние."""
         self.run(self.session.tick(self.now()))
         self.status_pub.publish(String(data=self.session.text))
 
@@ -91,6 +99,7 @@ class Platform(Node):
                 self.log(action[1], action[2])
 
     def log(self, level, text):
+        """Записать в журнал с нужной важностью."""
         # rclpy запоминает уровень для каждой строки кода, поэтому вызовов три.
         if level == 'error':
             self.get_logger().error(text)
@@ -100,6 +109,7 @@ class Platform(Node):
             self.get_logger().info(text)
 
     def send(self, linear, angular):
+        """Отправить скорость в robocar_runtime."""
         # runtime принимает только свежую команду в base_link, из неё linear.x и angular.z.
         msg = TwistStamped()
         msg.header.stamp = self.get_clock().now().to_msg()
@@ -109,6 +119,7 @@ class Platform(Node):
         self.publisher.publish(msg)
 
     def call_mode(self, mode, epoch):
+        """Попросить Pixhawk сменить режим."""
         if not self.mode_client.service_is_ready():
             self.run(self.session.on_mode_result(self.now(), epoch, mode, False, 0,
                                                  'сервис /ap/mode_switch недоступен'))
@@ -117,6 +128,7 @@ class Platform(Node):
         future.add_done_callback(lambda f: self.mode_done(f, epoch, mode))
 
     def mode_done(self, future, epoch, mode):
+        """Пришёл ответ о смене режима."""
         try:
             result = future.result()
             args = (bool(result.status), int(result.curr_mode), '')
@@ -125,6 +137,7 @@ class Platform(Node):
         self.run(self.session.on_mode_result(self.now(), epoch, mode, *args))
 
     def call_enable(self, epoch):
+        """Попросить robocar_runtime разрешить движение."""
         if not self.enable_client.service_is_ready():
             self.run(self.session.on_enable_result(
                 self.now(), epoch, False, 'сервис /robocar/enable_control недоступен'))
@@ -133,6 +146,7 @@ class Platform(Node):
         future.add_done_callback(lambda f: self.enable_done(f, epoch))
 
     def enable_done(self, future, epoch):
+        """Пришёл ответ, разрешено ли движение."""
         try:
             result = future.result()
             args = (bool(result.success), result.message)
@@ -142,6 +156,7 @@ class Platform(Node):
 
 
 def main(args=None):
+    """Запустить узел, а при выключении остановить робота."""
     rclpy.init(args=args)
     node = None
     try:
