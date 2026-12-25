@@ -18,8 +18,8 @@ ssh "$HOST" "source /opt/ros/lyrical/setup.bash; source ~/ardu_ws/install/setup.
 # Проверить, что на роботе собрался именно этот код, а не остался старый.
 for p in $PKGS; do
     [ -d "src/$p/$p" ] || continue
-    a=$(cd "src/$p/$p" && cat *.py | md5 -q 2>/dev/null || cat "src/$p/$p"/*.py | md5sum | cut -d' ' -f1)
-    ssh "$HOST" "d=\$(find -L ~/$WS/install/$p -type d -path '*site-packages/$p' | head -1); cat \$d/*.py | md5sum" | grep -q "$a" \
+    a=$(export LC_ALL=C; cd "src/$p/$p" && cat *.py | md5 -q 2>/dev/null || cat "src/$p/$p"/*.py | md5sum | cut -d' ' -f1)
+    ssh "$HOST" "export LC_ALL=C; d=\$(find -L ~/$WS/install/$p -type d -path '*site-packages/$p' | head -1); cat \$d/*.py | md5sum" | grep -q "$a" \
         && echo "$p: на роботе новая версия" || { echo "$p: НА РОБОТЕ СТАРАЯ ВЕРСИЯ"; exit 1; }
 done
 git log -1 --format='поставлен код: %h %s'

@@ -71,6 +71,9 @@ class FlagTracker:
         lag = 0.0 if obs.scan_stamp is None else max(0.0, obs.now - obs.scan_stamp)
         here = obs.path - lag * max(0.0, obs.speed)
         flag = find_flag(obs.scan_xy, cfg)
+        if flag is not None and self.at_gate and self.flag_path is not None \
+                and abs(flag[1] - self.flag_side) > 0.08:
+            flag = None  # табличка была не там, это столбик шлагбаума рядом с ней
         self.boom = None
         if flag is not None:
             place = here + flag[0] - cfg.front_x
@@ -81,8 +84,11 @@ class FlagTracker:
                 and abs(place - self.flag_path) > 2 * cfg.flag_tolerance
             if len(same) >= cfg.flag_scans and not moved:
                 self.boom, self.closed_seen = CLOSED, True
+                # У линии место таблички вбок больше не меняем: когда стрела поднимается, табличка
+                # уходит к столбику, и иначе мы стали бы следить за ним.
+                if not self.at_gate or self.flag_path is None:
+                    self.flag_side = flag[1]
                 self.flag_path = float(np.median([m[1] for m in same]))
-                self.flag_side = flag[1]
                 turn = [math.atan2(math.sin(m[3] - obs.yaw), math.cos(m[3] - obs.yaw))
                         for m in same]
                 self.flag_ready = same[-1][0] - same[0][0] >= cfg.flag_travel \
@@ -101,6 +107,8 @@ class FlagTracker:
         """Есть ли что-то перед роботом до места таблички (ahead м от оси колёс)."""
         cfg = self.cfg
         pts = np.asarray(points, dtype=float).reshape(-1, 2)
-        half = max(cfg.flag_half_width, abs(self.flag_side) + 0.06)
-        return int(((pts[:, 0] >= cfg.front_x) & (np.abs(pts[:, 1]) <= half)
+        # Смотрим прямо перед роботом и туда, где была табличка. Шире нельзя: если робот встал
+        # правее середины, рядом окажется столбик шлагбаума, и ожидание не закончится.
+        side = (np.abs(pts[:, 1]) <= 0.10) | (np.abs(pts[:, 1] - self.flag_side) <= 0.05)
+        return int(((pts[:, 0] >= cfg.front_x) & side
                     & (pts[:, 0] <= ahead + 2 * cfg.flag_tolerance)).sum()) >= 2
